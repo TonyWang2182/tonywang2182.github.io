@@ -1,6 +1,5 @@
 @font-face{font-family:'EB Garamond';src:url('assets/fonts/EBGaramond-Italic.ttf') format('truetype');font-style:italic;font-weight:400 800;font-display:swap}
 @font-face{font-family:Alegreya;src:url('assets/fonts/alegreya.ttf') format('truetype');font-style:normal;font-weight:400 700;font-display:swap}
-@font-face{font-family:'Embolism Spark';src:url('assets/fonts/Embolism-Spark.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 :root{--ground:#101c19;--paper:#faf9f3;--ink:#263a32;--muted:#59645b;--link:#76551f;--wash:#eef0e7;--line:#d9ded1;--focus:#8b5713;--serif:Alegreya,Georgia,serif;--ui:Alegreya,Georgia,serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scrollbar-color:#647668 var(--ground);scrollbar-width:thin}body{margin:0;background:var(--ground);color:var(--ink);font:1.22rem/1.6 var(--serif);min-height:100vh}::selection{background:#d8e4ca;color:#173b2a}a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:.18em}a:hover{color:#263e2f;text-decoration-thickness:2px}a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:5px}button{font:inherit;color:inherit;cursor:pointer}button[hidden],[hidden]{display:none!important}.skip-link{position:fixed;z-index:10;top:-6rem;left:1rem;padding:.6rem 1rem;background:var(--paper)}.skip-link:focus{top:1rem}
 .contour-scene{position:fixed;inset:0;overflow:hidden;z-index:-1;background:var(--ground);pointer-events:none}.contour-scene canvas{display:block;width:100%;height:100%}
@@ -16,7 +15,6 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.12;letter-spacin
 @media print{body{background:white;color:black}.contour-scene,.masthead,.skip-link,.colophon,.media-grid,.media-note,.project-bottom{display:none!important}.sheet{width:auto;margin:0;padding:0;box-shadow:none}a{color:inherit}h1{font-size:28pt}.meta{break-inside:avoid}p{orphans:3;widows:3}}
 
 /* Selected option C: one serif family for prose and practical details. */
-.home .intro a:not(.plain-link){font-family:'Embolism Spark',Alegreya,Georgia,serif;font-weight:400;font-style:normal;font-synthesis:none}
 .masthead nav{font:400 .96rem/1.7 var(--ui)}
 .contact-line{font:400 .96rem/1.6 var(--ui)}
 .colophon{font:400 .87rem/1.6 var(--ui)}
@@ -73,3 +71,12 @@ figcaption{font:400 .92rem/1.5 var(--ui)}
  .sheet,.home .sheet{margin-top:164px}
 }
 @media print{.social-dock{display:none!important}}
+
+/* Project resources: compact native links, with names available to assistive tools. */
+.resource-links{align-items:center;gap:8px;margin-bottom:24px}
+.resource-icon{display:inline-grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:8px;color:var(--ink);text-decoration:none;transition:background .15s ease-out}
+.resource-icon:hover,.resource-icon:focus-visible{background:#e9eddf;color:var(--ink)}
+.resource-icon img,.resource-icon svg{display:block;width:24px;height:24px;object-fit:contain}
+.media-slot iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:var(--wash)}
+.media-slot img,.media-slot video{border-radius:12px}
+.project-bottom{align-items:center}
