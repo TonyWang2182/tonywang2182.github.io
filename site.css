@@ -38,7 +38,7 @@ figcaption{font:400 .92rem/1.5 var(--ui)}
 .identity .contact-line{margin-bottom:0}
 .identity-pictures{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
 .identity-pictures img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:white}
-.identity-pictures .portrait-photo{object-position:70% 35%}
+.identity-pictures .portrait-photo{object-position:50% 50%}
 .identity-pictures .portrait-drawing{object-position:50% 50%}
 .music-note{margin:34px 0 0}
 .music-note img{display:block;width:100%;height:auto;aspect-ratio:3/1;border-radius:16px}
