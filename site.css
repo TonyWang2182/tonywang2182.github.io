@@ -81,3 +81,23 @@ figcaption{font:400 .92rem/1.5 var(--ui)}
 .media-slot img,.media-slot video{border-radius:12px}
 .media-slot video{aspect-ratio:16/9;object-fit:contain;background:var(--ground)}
 .project-bottom{align-items:center}
+
+/* Collection dates keep their place at the upper right, including on phones. */
+.project-row-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 20px}
+.project-row-head .project-date{display:block;text-align:right;white-space:normal;max-width:23ch;margin:3px 0 8px}
+.motion-media{position:relative}
+.motion-toggle{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--paper);color:var(--ink);box-shadow:0 3px 12px #0003}
+.motion-toggle:hover{background:#e9eddf}
+.motion-toggle svg{width:22px;height:22px;fill:currentColor}
+.motion-toggle .motion-pause{display:none}
+.motion-media.is-playing .motion-play{display:none}
+.motion-media.is-playing .motion-pause{display:block}
+.community-group{margin-top:42px}
+.community-group>h2{margin:0 0 18px}
+.community-group .project-row h3{font-size:1.4rem;letter-spacing:-.015em;margin:0 0 8px}
+.community-group .project-row h3 a{color:var(--ink);text-decoration:none}
+.community-group .project-row h3 a:hover{text-decoration:underline;text-decoration-color:var(--link)}
+.project-event{margin-top:38px;scroll-margin-top:24px}
+.project-event .project-row-head h2{margin:0 0 18px;font-size:1.6rem}
+.media-slot img{height:auto}
+@media(max-width:650px){.project-row-head{grid-template-columns:minmax(0,1fr) minmax(86px,34%);gap:8px 14px}.project-row-head .project-date{font-size:.88rem;margin-top:3px}.motion-toggle{top:8px;right:8px}}
