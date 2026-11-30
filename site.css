@@ -79,4 +79,5 @@ figcaption{font:400 .92rem/1.5 var(--ui)}
 .resource-icon img,.resource-icon svg{display:block;width:24px;height:24px;object-fit:contain}
 .media-slot iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:var(--wash)}
 .media-slot img,.media-slot video{border-radius:12px}
+.media-slot video{aspect-ratio:16/9;object-fit:contain;background:var(--ground)}
 .project-bottom{align-items:center}
