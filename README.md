@@ -6,9 +6,9 @@ This repository contains the static published site. GitHub Pages serves the `mai
 
 ## Credits
 
-- Misty forest: [ascii.rest](https://ascii.rest/misty-forest/), by bas3line / Shubham, MIT license (included in `assets/vendor/ascii/LICENSE`).
-- Alegreya: Juan Pablo del Peral / Huerta Tipográfica, SIL Open Font License (included in `assets/fonts/OFL.txt`).
+- Contour Map Background: [Pixel Perfect](https://www.pixel-perfect.space/r/contour-map-background.json), by Vansh Nagar, MIT license (included in `assets/vendor/contour/LICENSE`). Adapted from the original shader, with reduced-motion support.
+- Alegreya and Alegreya Sans: Juan Pablo del Peral / Huerta Tipográfica. Source Sans 3: Adobe. SIL Open Font Licenses included in `assets/fonts/`.
 - Linked-introduction inspiration: [Andre Ye](https://andre-ye.org/).
-- Listening links open official artist catalog pages; no commercial recordings are stored here.
+- Official Apple Music cover artwork links directly to the corresponding song or album; no commercial recordings are stored here. Artwork belongs to its respective rights holders.
 
 Project media marked forthcoming will be added later. Research papers are author-provided manuscripts, with their status stated on the individual pages.
