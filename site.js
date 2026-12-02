@@ -1,3 +1,78 @@
+// Performance details stay within their logo rail; native details are the
+// complete reading fallback when JavaScript is unavailable.
+for (const browser of document.querySelectorAll('[data-event-browser]')) {
+  const fallback = browser.querySelector('.event-fallbacks');
+  const entries = [...fallback.querySelectorAll('.event-fallback')];
+  const rail = browser.querySelector('[data-event-rail]');
+  const panel = browser.querySelector('.event-panel');
+  const slot = panel.querySelector('[data-event-panel-content]');
+  const closeButton = panel.querySelector('.event-panel-close');
+  const originals = new Map();
+  let activeEntry = null;
+  for (const entry of entries) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'event-trigger';
+    button.dataset.eventOpen = entry.id;
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', panel.id);
+    button.setAttribute('aria-expanded', 'false');
+    button.append(entry.querySelector('.event-logos').cloneNode(true));
+    const title = document.createElement('span');
+    title.className = 'event-title'; title.textContent = entry.dataset.eventTitle;
+    button.append(title); rail.append(button); originals.set(entry.id, button);
+  }
+  function setExpanded(id, expanded) {
+    rail.querySelectorAll('[data-event-open]').forEach(button => {
+      if (button.dataset.eventOpen === id) button.setAttribute('aria-expanded', String(expanded));
+    });
+  }
+  function close(restore = true) {
+    if (!activeEntry) return;
+    const entry = activeEntry, trigger = originals.get(entry.id);
+    entry.append(...slot.childNodes);
+    activeEntry = null; panel.hidden = true; rail.inert = false;
+    browser.classList.remove('has-open-event'); setExpanded(entry.id, false);
+    if (restore) {
+      const rect = trigger.getBoundingClientRect(), bounds = rail.getBoundingClientRect();
+      if (rect.left < bounds.left || rect.right > bounds.right) rail.scrollLeft += rect.left - bounds.left - 8;
+      trigger.focus({preventScroll: true});
+    }
+    rail.dispatchEvent(new Event('railstatechange'));
+  }
+  function open(id) {
+    const entry = entries.find(item => item.id === id);
+    if (!entry) return;
+    close(false); activeEntry = entry;
+    panel.querySelector('#performance-event-title').textContent = entry.dataset.eventTitle;
+    const date = panel.querySelector('[data-event-panel-date]');
+    date.textContent = entry.dataset.eventDate; date.hidden = !entry.dataset.eventDate;
+    // Moving the original player preserves its listeners and selected track.
+    slot.append(entry.querySelector('[data-event-content]'));
+    rail.inert = true; panel.hidden = false;
+    browser.classList.add('has-open-event'); setExpanded(id, true);
+    closeButton.focus({preventScroll: true});
+    rail.dispatchEvent(new Event('railstatechange'));
+  }
+  rail.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-event-open]');
+    if (trigger && !rail.inert) open(trigger.dataset.eventOpen);
+  });
+  closeButton.addEventListener('click', () => close());
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && activeEntry) { event.preventDefault(); close(); }
+  });
+  function openHash() {
+    let id; try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    if (originals.has(id)) {
+      open(id); browser.scrollIntoView({block: 'center', behavior: 'instant'});
+    }
+  }
+  browser.classList.add('is-enhanced'); fallback.hidden = true;
+  rail.closest('[data-rail-wrap]').hidden = false;
+  window.addEventListener('hashchange', openHash);
+  queueMicrotask(openHash);
+}
+
 // Quiet, control-free horizontal collections. Native touch/trackpad scrolling,
 // mouse drag and keyboard navigation remain available without a visible bar.
 for (const wrap of document.querySelectorAll('[data-rail-wrap]')) {
@@ -26,7 +101,12 @@ for (const wrap of document.querySelectorAll('[data-rail-wrap]')) {
   rail.addEventListener('lostpointercapture',()=>{dragging=false;rail.classList.remove('is-dragging');});
   rail.addEventListener('click',event=>{if(dragged){event.preventDefault();event.stopPropagation();dragged=false;}},true);
   rail.addEventListener('wheel',()=>{touching=true;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{touching=false;sync();},1800);sync();},{passive:true});
-  function allowed(){return loop&&span&&!pref.matches&&!hovering&&!touching&&!wrap.contains(document.activeElement)&&visible&&!document.hidden;}
+  function allowed(){
+    const focused = rail.hasAttribute('data-event-rail')
+      ? wrap.contains(document.activeElement) && document.activeElement.matches(':focus-visible')
+      : wrap.contains(document.activeElement);
+    return loop&&span&&!rail.inert&&!pref.matches&&!hovering&&!touching&&!focused&&visible&&!document.hidden;
+  }
   function tick(time){
     frame=0;if(!allowed())return;
     position-=Math.min(time-last||0,50)*.018;
@@ -34,10 +114,14 @@ for (const wrap of document.querySelectorAll('[data-rail-wrap]')) {
     rail.scrollLeft=position;last=time;frame=requestAnimationFrame(tick);
   }
   function sync(){cancelAnimationFrame(frame);frame=0;last=0;position=rail.scrollLeft;if(allowed())frame=requestAnimationFrame(tick);}
+  rail.addEventListener('railstatechange',sync);
   if (loop) {
     const originals = [...rail.children];
     for (const item of originals) {
       const clone = item.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+      clone.querySelectorAll('a,button,input,select,textarea,[tabindex]').forEach(node=>node.setAttribute('tabindex','-1'));
       clone.setAttribute('aria-hidden', 'true'); clone.setAttribute('tabindex', '-1');
       clone.dataset.duplicate = 'true'; rail.appendChild(clone);
     }
@@ -83,16 +167,16 @@ if (teacherPanel) {
     teacherPanel.style.left=`${Math.max(16,Math.min(r.left,innerWidth-box.width-16))}px`;
     teacherPanel.style.top=`${Math.max(16, Math.min(r.bottom+10,innerHeight-box.height-16))}px`;
   };
-  const schedule = () => {closeTimer=setTimeout(()=>{if(!teacherPanel.matches(':hover')&&!teacherPanel.contains(document.activeElement))close();},180);};
+  const schedule = () => {clearTimeout(closeTimer);closeTimer=setTimeout(()=>{if(!teacherPanel.matches(':hover')&&!teacherPanel.contains(document.activeElement))close();},180);};
   document.querySelectorAll('[data-teacher]').forEach(button=>{
     button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')open(button);});
-    button.addEventListener('pointerleave',schedule);
+    button.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')schedule();});
     button.addEventListener('focus',()=>{if(!restoringFocus)open(button);});
     button.addEventListener('click',()=>open(button));
     button.addEventListener('blur',schedule);
   });
   teacherPanel.addEventListener('pointerenter',()=>clearTimeout(closeTimer));
-  teacherPanel.addEventListener('pointerleave',schedule);
+  teacherPanel.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')schedule();});
   teacherPanel.querySelector('.popover-close').addEventListener('click',()=>close(true));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!teacherPanel.hidden)close(true);});
   document.addEventListener('pointerdown',e=>{if(!teacherPanel.contains(e.target)&&!e.target.closest('[data-teacher]'))close();});
