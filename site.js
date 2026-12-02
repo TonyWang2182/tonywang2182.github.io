@@ -1,8 +1,3 @@
-import { mountFishScene } from './assets/fish-scene.js';
-
-const fishCanvas = document.querySelector('#fish');
-if (fishCanvas) mountFishScene(fishCanvas, document.querySelector('.fish-toggle'));
-
 // Quiet, control-free horizontal collections. Native touch/trackpad scrolling,
 // mouse drag and keyboard navigation remain available without a visible bar.
 for (const wrap of document.querySelectorAll('[data-rail-wrap]')) {
