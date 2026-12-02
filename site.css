@@ -112,6 +112,12 @@ figcaption{font:400 .92rem/1.5 var(--ui)}
 .project-row-meta{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .project-row-meta .project-date{margin-bottom:0}
 .project-row-meta .brand-logo{--brand-size:36px;margin-inline-start:0}
+.project-row--branded .project-row-head{grid-template-columns:minmax(0,1fr) auto auto}
+.developer-mark-link{display:grid;place-items:center;min-height:28px;align-self:start}
+.developer-logo{display:block;width:28px;height:28px;object-fit:contain}
+.developer-logo--wide{width:120px;height:auto}
+@media(max-width:650px){.project-row--branded .project-row-head{grid-template-columns:minmax(0,1fr) auto minmax(86px,34%);column-gap:8px}.developer-logo{width:24px;height:24px}.developer-logo--wide{width:64px;height:auto}}
+@media(max-width:380px){.project-row--branded .project-row-head{column-gap:4px}.project-row--branded h2{font-size:1.25rem}}
 .research-directions{margin:0 0 34px;color:#4c5e4e}
 .research-interests{list-style:none;display:flex;flex-wrap:wrap;gap:6px 24px;padding:0;margin:0;font-size:1.1rem;line-height:1.5}
 .project-row h2,.community-group .project-row h3{margin-bottom:0}
