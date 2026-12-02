@@ -1,3 +1,4 @@
+const isChinese = document.documentElement.lang.startsWith('zh');
 // Performance details stay within their logo rail; native details are the
 // complete reading fallback when JavaScript is unavailable.
 for (const browser of document.querySelectorAll('[data-event-browser]')) {
@@ -77,6 +78,20 @@ for (const browser of document.querySelectorAll('[data-event-browser]')) {
 // mouse drag and keyboard navigation remain available without a visible bar.
 for (const wrap of document.querySelectorAll('[data-rail-wrap]')) {
   const rail = wrap.querySelector('.horizontal-rail');
+  const slider = wrap.querySelector('.rail-position');
+  if (slider) {
+    const syncSlider = () => {
+      const extent = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      slider.hidden = !extent;
+      slider.value = extent ? Math.round(rail.scrollLeft / extent * 1000) : 0;
+      slider.setAttribute('aria-valuetext', `${Math.round(Number(slider.value)/10)}%`);
+    };
+    wrap.classList.add('rail-with-slider');
+    slider.addEventListener('input', () => { rail.scrollLeft = Number(slider.value)/1000 * (rail.scrollWidth - rail.clientWidth); });
+    rail.addEventListener('scroll', syncSlider, {passive:true});
+    new ResizeObserver(syncSlider).observe(rail);
+    syncSlider();
+  }
   const pref = matchMedia('(prefers-reduced-motion: reduce)');
   let hovering = false, visible = false, frame = 0, last = 0, position = 0, touching = false, resumeTimer;
   let dragging=false,dragged=false,originX=0,originScroll=0;
@@ -149,9 +164,9 @@ for (const player of document.querySelectorAll('[data-player]')) {
     player.querySelector('.track-artist').textContent = artist;
     player.querySelector('.track-count').textContent = `${index+1} / ${tracks.length}`;
     const play = player.querySelector('.track-play');
-    play.href = track.url; play.setAttribute('aria-label', `Open recording on ${track.platform || 'music platform'}`);
+    play.href = track.url; play.setAttribute('aria-label', isChinese ? `在${track.platform || '音乐平台'}播放` : `Open recording on ${track.platform || 'music platform'}`);
     const cover = player.querySelector('.player-cover');
-    if (track.cover) { const image = document.createElement('img'); image.className='track-cover'; image.src=track.cover; image.alt=`${track.title} artwork`; cover.replaceChildren(image); }
+    if (track.cover) { const image = document.createElement('img'); image.className='track-cover'; image.src=track.cover; image.alt=isChinese ? `${track.title} 封面` : `${track.title} artwork`; cover.replaceChildren(image); }
     else { const blank = document.createElement('span'); blank.className='track-cover empty-cover'; cover.replaceChildren(blank); }
   }));
 }
@@ -185,12 +200,11 @@ if (teacherPanel) {
   window.addEventListener('resize',()=>close());
   window.addEventListener('scroll',()=>close(),{passive:true});
 }
-// Native details keeps the social links usable without JavaScript.
+// Mouse hover lowers the microphone; touch and keyboard retain a toggle.
 const dock = document.querySelector('.social-dock');
 const trigger = dock?.querySelector('summary');
 if (dock && trigger) {
-  let pinned = false;
-  let closeTimer;
+  let closeTimer, restoringFocus = false;
   function setOpen(open) {
     clearTimeout(closeTimer);
     dock.open = open;
@@ -202,31 +216,47 @@ if (dock && trigger) {
     if (event.pointerType === 'mouse') setOpen(true);
   });
   dock.addEventListener('pointerleave', event => {
-    if (event.pointerType !== 'mouse') return;
-    closeTimer = setTimeout(() => {
-      if (!pinned && !dock.contains(document.activeElement)) setOpen(false);
-    }, 180);
+    if (event.pointerType === 'mouse') closeTimer = setTimeout(() => setOpen(false), 80);
   });
   trigger.addEventListener('click', event => {
     event.preventDefault();
-    pinned = event.pointerType === 'mouse' ? !pinned : !dock.open;
-    setOpen(pinned);
+    setOpen(event.pointerType === 'mouse' ? true : !dock.open);
+  });
+  dock.addEventListener('focusin', event => {
+    if (!restoringFocus && event.target.matches(':focus-visible')) setOpen(true);
   });
   dock.addEventListener('focusout', () => {
-    setTimeout(() => {
-      if (!dock.contains(document.activeElement)) { pinned = false; setOpen(false); }
-    }, 0);
+    setTimeout(() => { if (!dock.contains(document.activeElement) && !dock.matches(':hover')) setOpen(false); }, 0);
   });
   document.addEventListener('pointerdown', event => {
-    if (!dock.contains(event.target)) { pinned = false; setOpen(false); }
+    if (!dock.contains(event.target)) setOpen(false);
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && dock.open) {
-      pinned = false;
-      setOpen(false);
-      trigger.focus();
+      setOpen(false); restoringFocus = true; trigger.focus(); restoringFocus = false;
     }
   });
+}
+
+// Native PDF controls keep zoom and page navigation available in each preview.
+const reportDialog = document.querySelector('.report-dialog');
+if (reportDialog) {
+  let reportTrigger;
+  const frame = reportDialog.querySelector('iframe');
+  document.querySelectorAll('[data-expand-report]').forEach(button => {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      reportTrigger = button;
+      const title = button.dataset.reportTitle;
+      reportDialog.querySelector('h2').textContent = title;
+      frame.title = title;
+      frame.src = button.dataset.expandReport + '#view=FitH';
+      reportDialog.showModal();
+    });
+  });
+  reportDialog.querySelector('.report-dialog-close').addEventListener('click', () => reportDialog.close());
+  reportDialog.addEventListener('click', event => { if (event.target === reportDialog) reportDialog.close(); });
+  reportDialog.addEventListener('close', () => { frame.removeAttribute('src'); reportTrigger?.focus(); });
 }
 
 // The architecture film behaves like a quiet diagram. Reduced motion starts
@@ -243,7 +273,7 @@ for (const video of document.querySelectorAll('.architecture-animation')) {
   function updateControl() {
     const playing = !video.paused && !video.ended;
     holder.classList.toggle('is-playing', playing);
-    const label = playing ? 'Pause architecture animation' : 'Play architecture animation';
+    const label = isChinese ? (playing ? '暂停架构动画' : '播放架构动画') : (playing ? 'Pause architecture animation' : 'Play architecture animation');
     toggle.setAttribute('aria-label', label);
     toggle.title = label;
   }

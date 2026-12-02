@@ -1,16 +1,15 @@
 # Dongning Wang
 
-A personal website about music, research, creative tools, community and fieldwork.
+A personal website about music, research, creative tools and community.
 
-This repository contains the static published site. GitHub Pages serves the `main` branch from the root. All project pages are ordinary HTML and the four public PDFs live in `assets/pdf/`.
+The default edition is English. Each page links to its Chinese counterpart under `zh/`. GitHub Pages serves these static files from the `main` branch.
 
 ## Credits
 
-- Contour Map Background: [Pixel Perfect](https://www.pixel-perfect.space/r/contour-map-background.json), by Vansh Nagar, MIT license (included in `assets/vendor/contour/LICENSE`). Adapted from the original shader, with reduced-motion support.
-- Alegreya: Juan Pablo del Peral / Huerta Tipográfica. Quotation: EB Garamond Italic. SIL Open Font Licenses included in `assets/fonts/`.
+- Alegreya: Juan Pablo del Peral / Huerta Tipográfica. Quotation: EB Garamond Italic. The SIL Open Font License notices are included in `assets/fonts/`.
 - Linked-introduction inspiration: [Andre Ye](https://andre-ye.org/).
-- Official Apple Music cover artwork links directly to the corresponding song or album; no commercial recordings are stored here. Artwork belongs to its respective rights holders.
+- The static underwater background was expanded from a supplied photograph using image generation.
+- Social icons are from Simple Icons (CC0); the license is included in `assets/icons/`. Brand names and logos belong to their respective owners.
+- Music and album links open their respective platforms. Artwork belongs to its rights holders; no commercial recordings are hosted here.
 
-Project media marked forthcoming will be added later. Research papers are author-provided manuscripts, with their status stated on the individual pages.
-
-The hanging microphone opens links to Instagram, GitHub, YouTube and Xiaohongshu. Social logos are from Simple Icons (CC0, license included in assets/icons/).
+Project demonstrations and original performance videos appear on the relevant pages. Research papers retain their stated publication status. The Zhouwo page provides complete anonymized fieldwork and research reports in English and Chinese, and the homepage links to a CV in the selected language.
