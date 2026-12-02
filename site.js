@@ -146,7 +146,7 @@ for (const player of document.querySelectorAll('[data-player]')) {
     const track = tracks[index];
     player.querySelector('.track-title').textContent = track.title;
     const artist = track.artist || '';
-    player.querySelector('.track-artist').textContent = track.kind === 'reference_recording' && !artist.startsWith('Reference recording') ? `Reference recording · ${artist}` : artist;
+    player.querySelector('.track-artist').textContent = artist;
     player.querySelector('.track-count').textContent = `${index+1} / ${tracks.length}`;
     const play = player.querySelector('.track-play');
     play.href = track.url; play.setAttribute('aria-label', `Open recording on ${track.platform || 'music platform'}`);
