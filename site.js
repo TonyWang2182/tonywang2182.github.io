@@ -1,17 +1,44 @@
-import './assets/vendor/contour/contour-map.js';
 import { mountFishScene } from './assets/fish-scene.js';
 
 const fishCanvas = document.querySelector('#fish');
 if (fishCanvas) mountFishScene(fishCanvas, document.querySelector('.fish-toggle'));
 
-// Horizontal collections also work as native touch/trackpad scrollers.
+// Quiet, control-free horizontal collections. Native touch/trackpad scrolling,
+// mouse drag and keyboard navigation remain available without a visible bar.
 for (const wrap of document.querySelectorAll('[data-rail-wrap]')) {
   const rail = wrap.querySelector('.horizontal-rail');
   const pref = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = pref.matches, hovering = false, visible = false, frame, last = 0, position = 0;
-  const toggle = wrap.querySelector('[data-rail-toggle]');
+  let hovering = false, visible = false, frame = 0, last = 0, position = 0, touching = false, resumeTimer;
+  let dragging=false,dragged=false,originX=0,originScroll=0;
   const loop = rail.hasAttribute('data-loop-rail');
   let span = 0;
+  rail.querySelectorAll('img').forEach(img=>img.draggable=false);
+  rail.addEventListener('dragstart',event=>event.preventDefault());
+  rail.addEventListener('pointerdown',event=>{
+    touching=true;clearTimeout(resumeTimer);
+    if(event.pointerType==='mouse'&&event.button===0){dragging=true;dragged=false;originX=event.clientX;originScroll=rail.scrollLeft;}
+    sync();
+  });
+  rail.addEventListener('pointermove',event=>{
+    if(!dragging)return;
+    const distance=event.clientX-originX;
+    if(!dragged&&Math.abs(distance)>6){dragged=true;rail.setPointerCapture(event.pointerId);rail.classList.add('is-dragging');}
+    if(dragged){event.preventDefault();rail.scrollLeft=originScroll-distance;}
+  });
+  const release=()=>{dragging=false;rail.classList.remove('is-dragging');clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{touching=false;sync();},1800);};
+  const releaseActive=()=>{if(touching||dragging)release();};
+  window.addEventListener('pointerup',releaseActive);window.addEventListener('pointercancel',releaseActive);window.addEventListener('blur',releaseActive);
+  rail.addEventListener('lostpointercapture',()=>{dragging=false;rail.classList.remove('is-dragging');});
+  rail.addEventListener('click',event=>{if(dragged){event.preventDefault();event.stopPropagation();dragged=false;}},true);
+  rail.addEventListener('wheel',()=>{touching=true;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{touching=false;sync();},1800);sync();},{passive:true});
+  function allowed(){return loop&&span&&!pref.matches&&!hovering&&!touching&&!wrap.contains(document.activeElement)&&visible&&!document.hidden;}
+  function tick(time){
+    frame=0;if(!allowed())return;
+    position-=Math.min(time-last||0,50)*.018;
+    if(position<=0)position+=span;
+    rail.scrollLeft=position;last=time;frame=requestAnimationFrame(tick);
+  }
+  function sync(){cancelAnimationFrame(frame);frame=0;last=0;position=rail.scrollLeft;if(allowed())frame=requestAnimationFrame(tick);}
   if (loop) {
     const originals = [...rail.children];
     for (const item of originals) {
@@ -19,34 +46,16 @@ for (const wrap of document.querySelectorAll('[data-rail-wrap]')) {
       clone.setAttribute('aria-hidden', 'true'); clone.setAttribute('tabindex', '-1');
       clone.dataset.duplicate = 'true'; rail.appendChild(clone);
     }
-    const measure = () => { span = rail.children[originals.length].offsetLeft - rail.children[0].offsetLeft; position = span; rail.scrollLeft = position; };
+    const measure = () => { span = rail.children[originals.length].offsetLeft - rail.children[0].offsetLeft; position = span; rail.scrollLeft = position; sync(); };
     new ResizeObserver(measure).observe(rail);
-    const update = () => { toggle.setAttribute('aria-label', paused ? 'Play partner logo movement' : 'Pause partner logo movement'); toggle.setAttribute('aria-pressed', String(!paused)); };
-    const tick = time => {
-      if (!paused && !hovering && !wrap.contains(document.activeElement) && visible && !document.hidden && span) {
-        position -= Math.min(time - last || 0, 50) * .018;
-        if (position <= 0) position += span;
-        rail.scrollLeft = position;
-      } else position = rail.scrollLeft;
-      last = time; frame = requestAnimationFrame(tick);
-    };
-    toggle.addEventListener('click', () => { paused = !paused; update(); });
-    wrap.addEventListener('pointerenter', () => hovering = true);
-    wrap.addEventListener('pointerleave', () => hovering = false);
-    rail.addEventListener('pointerdown', () => { paused = true; update(); });
-    rail.addEventListener('wheel', () => { paused = true; update(); }, {passive:true});
-    pref.addEventListener('change', () => { paused = pref.matches; update(); });
-    new IntersectionObserver(([entry]) => visible = entry.isIntersecting).observe(rail);
-    update(); frame = requestAnimationFrame(tick);
-    window.addEventListener('pagehide', () => cancelAnimationFrame(frame));
-    window.addEventListener('pageshow', event => { if(event.persisted){last=0;frame=requestAnimationFrame(tick);} });
+    wrap.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'){hovering=true;sync();}});
+    wrap.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'){hovering=false;touching=false;sync();}});
+    wrap.addEventListener('focusin',sync);wrap.addEventListener('focusout',()=>setTimeout(sync,0));
+    pref.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
+    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(rail);
+    window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);clearTimeout(resumeTimer);});
+    window.addEventListener('pageshow',event=>{if(event.persisted)sync();});
   }
-  wrap.querySelectorAll('[data-rail-step]').forEach(button => button.addEventListener('click', () => {
-    paused = true;
-    toggle?.setAttribute('aria-label', 'Play partner logo movement');
-    toggle?.setAttribute('aria-pressed', 'false');
-    rail.scrollBy({left:Number(button.dataset.railStep)*rail.clientWidth*.75, behavior:pref.matches?'instant':'smooth'});
-  }));
 }
 
 for (const player of document.querySelectorAll('[data-player]')) {
@@ -96,25 +105,6 @@ if (teacherPanel) {
   window.addEventListener('resize',()=>close());
   window.addEventListener('scroll',()=>close(),{passive:true});
 }
-const canvas = document.querySelector('#contour');
-let scene;
-function startScene() {
-  if (!canvas) return;
-  try {
-    scene = window.mountContourMap(canvas, {
-      color: '#809383', background: '#101c19',
-      levels: 14, lineWidth: 1, speed: 0.45, fps: 30, maxDpr: 1.5
-    });
-  } catch {
-    // The reading sheet remains usable if decorative WebGL is unavailable.
-  }
-}
-startScene();
-window.addEventListener('pagehide', () => scene?.destroy());
-window.addEventListener('pageshow', event => {
-  if (event.persisted) startScene();
-});
-
 // Native details keeps the social links usable without JavaScript.
 const dock = document.querySelector('.social-dock');
 const trigger = dock?.querySelector('summary');
