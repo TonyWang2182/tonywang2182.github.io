@@ -101,11 +101,15 @@ if (portfolioPaper) {
   }
 
   function setOpen(value) {
+    toggle.dataset.hintDismissed = 'true';
     wantedOpen = value; label();
     if (reducedMotion.matches || !Element.prototype.animate) { settle(); return; }
     if (!motion) startMotion();
   }
   toggle.addEventListener('click', () => setOpen(!wantedOpen));
+  document.addEventListener('visibilitychange', () => {
+    toggle.classList.toggle('guidance-paused', document.hidden);
+  });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && wantedOpen) { setOpen(false); toggle.focus({preventScroll:true}); }
   });
