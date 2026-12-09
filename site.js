@@ -1,4 +1,119 @@
 const isChinese = document.documentElement.lang.startsWith('zh');
+
+// A paper-strip projection lets the whole sheet curve toward the note without
+// a bitmap capture, a canvas, or a dependency. The real links stay native HTML.
+const portfolioPaper = document.querySelector('#portfolio-sheet');
+if (portfolioPaper) {
+  const layer = document.querySelector('.portfolio-layer');
+  const home = document.querySelector('.personal-home');
+  const toggle = document.querySelector('.portfolio-toggle');
+  const skip = document.querySelector('.skip-link');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let open = true, wantedOpen = true, motion = null;
+  home.inert = true;
+  toggle.hidden = false;
+
+  function label() {
+    const text = wantedOpen
+      ? (isChinese ? '前往个人主页' : 'Go to personal homepage')
+      : (isChinese ? '查看作品陈述' : 'View project statements');
+    toggle.setAttribute('aria-label', text);
+    toggle.title = text;
+    toggle.setAttribute('aria-expanded', String(wantedOpen));
+  }
+
+  function settle() {
+    if (motion) {
+      cancelAnimationFrame(motion.frame);
+      motion.element.remove();
+      motion = null;
+    }
+    open = wantedOpen;
+    portfolioPaper.style.visibility = '';
+    layer.hidden = !open;
+    home.inert = open;
+    document.body.dataset.portfolioView = open ? 'portfolio' : 'home';
+    skip.href = open ? '#portfolio-title' : '#main';
+    label();
+  }
+
+  // Project a rectangle to a trapezoid, sharing edges with the next strip.
+  function project(width, height, top, bottom) {
+    const [x0, x1, y0] = top, [x3, x2, y3] = bottom;
+    const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+    const dy1 = y0 - y3, dy2 = 0;
+    const determinant = dx1 * dy2 - dx2 * dy1;
+    const g = 0;
+    const h = Math.abs(determinant) > 1e-8 ? -dx3 * dy1 / determinant : 0;
+    return `matrix3d(${(x1-x0)/width},0,0,${g},${(x3-x0+h*x3)/height},${(y3-y0+h*y3)/height},0,${h/height},0,0,1,0,${x0},${y0},0,1)`;
+  }
+
+  function startMotion() {
+    layer.hidden = false;
+    // On a short phone screen, bring the paper's top into view before opening.
+    if (!open) layer.scrollTop = 0;
+    const paperRect = portfolioPaper.getBoundingClientRect();
+    const note = toggle.getBoundingClientRect();
+    const count = 24, height = paperRect.height / count;
+    const element = document.createElement('div');
+    element.className = 'portfolio-genie'; element.setAttribute('aria-hidden', 'true'); element.inert = true;
+    const strips = [];
+    for (let i = 0; i < count; i++) {
+      const strip = document.createElement('div');
+      strip.className = 'portfolio-genie-strip';
+      strip.style.width = `${paperRect.width}px`;
+      strip.style.height = `${height + .5}px`;
+      const copy = portfolioPaper.cloneNode(true);
+      copy.removeAttribute('id'); copy.removeAttribute('aria-labelledby'); copy.removeAttribute('tabindex');
+      copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      copy.style.width = `${paperRect.width}px`; copy.style.height = `${paperRect.height}px`;
+      copy.style.top = `${-i * height}px`; copy.style.visibility = 'visible';
+      strip.append(copy); element.append(strip); strips.push(strip);
+    }
+    document.body.append(element);
+    document.body.dataset.portfolioView = 'transition';
+    home.inert = true;
+    portfolioPaper.style.visibility = 'hidden';
+    motion = { element, strips, progress: open ? 0 : 1, previous: performance.now(), frame: 0, rect: paperRect, height, note };
+    draw();
+  }
+
+  function draw(now = performance.now()) {
+    if (!motion) return;
+    const m = motion;
+    const elapsed = Math.min(now - m.previous, 40); m.previous = now;
+    m.progress = Math.max(0, Math.min(1, m.progress + (wantedOpen ? -1 : 1) * elapsed / (wantedOpen ? 640 : 520)));
+    const p = m.progress, r = m.rect, targetX = m.note.left + m.note.width / 2, targetY = m.note.top + m.note.height / 2;
+    function edge(row) {
+      const u = row / m.strips.length;
+      const phase = Math.max(0, Math.min(1, (p - u * .2) / .8));
+      const amount = phase * phase * (3 - 2 * phase);
+      return [r.left + (targetX - 3 - r.left) * amount,
+        r.right + (targetX + 3 - r.right) * amount,
+        r.top + u * r.height + (targetY + u * 6 - r.top - u * r.height) * amount];
+    }
+    for (let i = 0; i < m.strips.length; i++) {
+      m.strips[i].style.transform = project(r.width, m.height, edge(i), edge(i + 1));
+    }
+    m.element.style.opacity = String(Math.min(1, (1 - p) / .12));
+    if ((wantedOpen && p === 0) || (!wantedOpen && p === 1)) settle();
+    else m.frame = requestAnimationFrame(draw);
+  }
+
+  function setOpen(value) {
+    wantedOpen = value; label();
+    if (reducedMotion.matches || !Element.prototype.animate) { settle(); return; }
+    if (!motion) startMotion();
+  }
+  toggle.addEventListener('click', () => setOpen(!wantedOpen));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && wantedOpen) { setOpen(false); toggle.focus({preventScroll:true}); }
+  });
+  reducedMotion.addEventListener('change', () => { if (motion) settle(); });
+  window.addEventListener('resize', () => { if (motion) settle(); });
+  window.addEventListener('pagehide', () => { if (motion) settle(); });
+  label();
+}
 // Performance details stay within their logo rail; native details are the
 // complete reading fallback when JavaScript is unavailable.
 for (const browser of document.querySelectorAll('[data-event-browser]')) {
